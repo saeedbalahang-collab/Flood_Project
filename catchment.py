@@ -1,42 +1,51 @@
 import os
+import requests
 import zipfile
 import pandas as pd
-import numpy as np
-print("-"*70)
-print("CHECKING STREAMFLOW DATA QUALITY FOR ALL CAMELS BASINS")
-print("-"*70)
-# ------------------------------------------------------------
-# Paths
-# ------------------------------------------------------------
-import requests
 url = "https://github.com/saeedbalahang-collab/Flood_Project/releases/download/v1.0.0/CAMELS_Streamflow.zip"
-response = requests.get(url)
-with open("CAMELS_Streamflow.zip", "wb") as f:
-    f.write(response.content)
-print("Downloaded!")
-import zipfile
-with zipfile.ZipFile("CAMELS_Streamflow.zip", 'r') as zip_ref:
-    zip_ref.extractall("CAMELS_Streamflow")
 
-print("ZIP extracted successfully")
-
+ZIP_PATH = "/content/CAMELS_Streamflow.zip"
 EXTRACT_DIR = "/content/CAMELS_Streamflow"
-# ------------------------------------------------------------
-# Find txt files
-# ------------------------------------------------------------
 
+# Download
+response = requests.get(url, timeout=120)
+response.raise_for_status()
+
+with open(ZIP_PATH, "wb") as f:
+    f.write(response.content)
+
+print("Download successful!")
+
+# Validate ZIP
+if not zipfile.is_zipfile(ZIP_PATH):
+    raise ValueError("Downloaded file is not a valid ZIP archive.")
+
+# Extract to /content
+with zipfile.ZipFile(ZIP_PATH, "r") as zip_ref:
+    zip_ref.extractall("/content")
+
+print("Extraction completed!")
+
+# Find TXT files
 txt_files = []
 
 for root, dirs, files in os.walk(EXTRACT_DIR):
-
     for f in files:
-
         if f.lower().endswith(".txt"):
+            txt_files.append(os.path.join(root, f))
 
-            txt_files.append(
-                os.path.join(root, f)
-            )
+print("Extraction directory:", EXTRACT_DIR)
+print("Total TXT files found:", len(txt_files))
 
+if len(txt_files) == 0:
+    raise FileNotFoundError(
+        f"No TXT files found inside {EXTRACT_DIR}. "
+        f"Current working directory: {os.getcwd()}"
+    )
+
+print("\nFirst 5 files:")
+for f in txt_files[:5]:
+    print(os.path.basename(f))
 
 print(f"Total txt files found: {len(txt_files)}")
 
