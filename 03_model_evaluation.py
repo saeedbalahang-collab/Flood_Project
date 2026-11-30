@@ -1584,311 +1584,153 @@ print("\nAll figures were saved separately in:")
 print(output_dir)
 
 # ============================================================
-# CELL 31A (moved here from script 04 - it evaluates extreme
-# flood detection on the MAIN test set using the corrected
-# thresholds produced above, so it belongs with the rest of
-# the calibration/threshold-analysis content in this script,
-# not with the spatial-transfer data preparation in script 04)
-# CORRECTED EXTREME FLOOD EVENT DETECTION ANALYSIS
+# CELL 31A  (CORRECTED v2)
+# EXTREME FLOOD EVENT DETECTION ON THE MAIN TEST SET
+#
+# What was wrong in v1: the models were trained on STANDARDISED predictors,
+# but v1 passed the RAW predictors of Temporal_Test.csv to predict_proba
+# (X_test_scaled.csv was loaded and never used). That produced the inflated
+# 95.73 % / 96.34 % values.
+#
+# What this cell does now
+#   * predicts on X_test_scaled.csv only (with a guard that stops the cell if
+#     scaled and raw predictors are identical, i.e. if scaling was skipped);
+#   * reports two definitions of "extreme day":
+#       - per-catchment Q90 of that catchment's flood-day discharge (primary)
+#       - pooled Q90 over all flood days (definition of the first submission)
+#   * 95 % Wilson intervals for every proportion;
+#   * detection per independent flood episode (run of consecutive flood days;
+#     an episode counts as detected if >= 1 of its days is predicted).
+# Thresholds are the validation-derived F1-optimal ones (not tuned on test).
 # ============================================================
+import os, joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
 
-import joblib
+print("=" * 70)
+print("CORRECTED (v2) EXTREME FLOOD EVENT ANALYSIS STARTED")
+print("=" * 70)
 
-print("="*70)
-print("CORRECTED EXTREME FLOOD EVENT ANALYSIS STARTED")
-print("="*70)
+# ---------------------------------------------------------------- paths
+base = "./flood_project_workspace/Results"
+test_path = f"{base}/ML_Training_Input/Temporal_Test.csv"
+xs_path = f"{base}/ML_Training_Input/X_test_scaled.csv"
+model_path = f"{base}/ML_Models/Optuna_Optimization"
+threshold_path = f"{base}/Threshold_Correction/Corrected_Threshold_Results.csv"
+output_path = f"{base}/Extreme_Event_Analysis/Corrected"
+os.makedirs(output_path, exist_ok=True)
 
+# ---------------------------------------------------------------- data
+test = pd.read_csv(test_path, parse_dates=["Date"])          # raw values: labels, Q, gauge, date
+meta = ["Flood_Event", "Date", "gauge_id", "Q"]
+features = [c for c in test.columns if c not in meta]
 
+X_scaled = pd.read_csv(xs_path)                               # standardised predictors
+assert len(X_scaled) == len(test), "X_test_scaled.csv and Temporal_Test.csv differ in length"
+assert set(features) <= set(X_scaled.columns), "scaled file lacks some predictors"
+X_scaled = X_scaled[features]                                 # same column order as the models saw
 
-# ----------------------------------------------------------------------
-# Paths
-# ----------------------------------------------------------------------
+# GUARD: scaled and raw predictors must NOT be identical
+if np.allclose(X_scaled.values.astype(float), test[features].values.astype(float), equal_nan=True):
+    raise RuntimeError("X_test_scaled equals the raw predictors - scaling was skipped; stop.")
 
-base="./flood_project_workspace/Results"
+print("Total test samples:", test.shape)
 
-
-test_path = (
-    f"{base}/ML_Training_Input/Temporal_Test.csv"
-)
-
-
-model_path = (
-    f"{base}/ML_Models/Optuna_Optimization"
-)
-
-
-threshold_path = (
-    './flood_project_workspace/Results/Threshold_Correction/Corrected_Threshold_Results.csv'
-)
-
-
-output_path = (
-    f"{base}/Extreme_Event_Analysis/"
-    "Corrected"
-)
-
-
-os.makedirs(
-    output_path,
-    exist_ok=True
-)
-
-
-
-# ----------------------------------------------------------------------
-# Load data
-# ----------------------------------------------------------------------
-
-test=pd.read_csv(
-    test_path
-)
-
-
-features=[
-    c for c in test.columns
-    if c not in
-    [
-        "Flood_Event",
-        "Date",
-        "gauge_id","Q"
-    ]
-]
-#print(pd.read_csv('./flood_project_workspace/Results/ML_Training_Input/X_test_scaled.csv'))
-
-scaler=joblib.load("./flood_project_workspace/Results/ML_Training_Input/StandardScaler.pkl")
-
-#X= scaler().transform(test[features])
-X = pd.read_csv('./flood_project_workspace/Results/ML_Training_Input/X_test_scaled.csv')
-
-y=pd.read_csv('./flood_project_workspace/Results/ML_Training_Input/y_test.csv')
-
-
-
-print("Total test samples:")
-print(test.shape)
-
-
-
-# ----------------------------------------------------------------------
-# Define true extreme floods
-# ----------------------------------------------------------------------
-
-flood_only=test[
-    test["Flood_Event"]==1
-].copy()
-
-
-
-q90=flood_only["Q"].quantile(
-    0.90
-)
-
-
-
-extreme_events=flood_only[
-    flood_only["Q"]>=q90
-].copy()
-
-
-
-X_extreme=extreme_events[features]
-
-y_extreme=extreme_events["Flood_Event"]
-
-
-
-print("-"*70)
-
-print("Flood events:")
-print(len(flood_only))
-
-
-print("Extreme flood threshold Q90:")
-print(q90)
-
-
-print("Extreme flood events:")
-print(len(extreme_events))
-
-
-
-# ----------------------------------------------------------------------
-# Load thresholds
-# ----------------------------------------------------------------------
-
-thresholds=pd.read_csv(
-    threshold_path
-)
-
-
-
-models_extreme={
-
-"Optimized_XGBoost":
-joblib.load(
-    f"{model_path}/Best_XGBoost.pkl"
-),
-
-
-"Optimized_CatBoost":
-joblib.load(
-    f"{model_path}/Best_CatBoost.pkl"
-)
-
+# ------------------------------------------------- models and thresholds
+thresholds = pd.read_csv(threshold_path)
+models_extreme = {
+    "Optimized_XGBoost": joblib.load(f"{model_path}/Best_XGBoost.pkl"),
+    "Optimized_CatBoost": joblib.load(f"{model_path}/Best_CatBoost.pkl"),
 }
+thr = {n: float(thresholds[thresholds["Model"] == n]["Validation_Optimal_Threshold"].values[0])
+       for n in models_extreme}
+for n, m in models_extreme.items():
+    test["p_" + n] = m.predict_proba(X_scaled)[:, 1]          # <- SCALED inputs
+print("Validation-derived thresholds:", thr)
 
+# ------------------------------------------------------ helper functions
+def wilson(k, n, z=1.959964):
+    if n == 0:
+        return (np.nan, np.nan)
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return c - h, c + h
 
+# independent flood episodes: runs of consecutive flood days within a gauge
+test = test.sort_values(["gauge_id", "Date"]).reset_index(drop=True)
+prev_flood = test.groupby("gauge_id")["Flood_Event"].shift(1, fill_value=0)
+prev_date = test.groupby("gauge_id")["Date"].shift(1)
+contiguous = (test["Date"] - prev_date).dt.days == 1
+start = ((test["Flood_Event"] == 1) & ~((prev_flood == 1) & contiguous)).astype(int)
+test["episode"] = np.where(test["Flood_Event"] == 1, start.groupby(test["gauge_id"]).cumsum(), 0)
 
-results=[]
+# ------------------------------------------ define extreme flood days
+flood_only = test[test["Flood_Event"] == 1].copy()
+q90_pooled = flood_only["Q"].quantile(0.90)
+definitions = {
+    "per-catchment Q90 (primary)":
+        flood_only[flood_only["Q"] >= flood_only.groupby("gauge_id")["Q"].transform(lambda s: s.quantile(0.90))],
+    "pooled Q90 (first submission)":
+        flood_only[flood_only["Q"] >= q90_pooled],
+}
+print("-" * 70)
+print("Flood days:", len(flood_only), "| pooled Q90 threshold:", q90_pooled)
+for k, v in definitions.items():
+    print(f"Extreme days, {k}: {len(v)}")
 
+# ------------------------------------------------------------ evaluate
+rows = []
+for name in models_extreme:
+    pcol, t = "p_" + name, thr[name]
+    for dname, ext in definitions.items():
+        detected = int((ext[pcol] >= t).sum())
+        n = len(ext)
+        lo, hi = wilson(detected, n)
+        rows.append({"Model": name, "Unit": "extreme day", "Definition": dname, "Threshold": t,
+                     "Total": n, "Detected": detected, "Missed": n - detected,
+                     "Detection_Rate": detected / n, "CI95_low": lo, "CI95_high": hi})
+    ep = flood_only[flood_only["episode"] > 0].copy()
+    ep["hit"] = (ep[pcol] >= t).astype(int)
+    e = ep.groupby(["gauge_id", "episode"])["hit"].max()
+    lo, hi = wilson(int(e.sum()), len(e))
+    rows.append({"Model": name, "Unit": "flood episode", "Definition": ">=1 day detected", "Threshold": t,
+                 "Total": len(e), "Detected": int(e.sum()), "Missed": len(e) - int(e.sum()),
+                 "Detection_Rate": e.sum() / len(e), "CI95_low": lo, "CI95_high": hi})
 
-
-# ----------------------------------------------------------------------
-# Evaluate models
-# ----------------------------------------------------------------------
-
-for name,model in models_extreme.items():
-
-
-    print("-"*60)
-    print(name)
-
-
-    threshold=float(
-        thresholds[
-            thresholds["Model"]==name
-        ]
-        ["Validation_Optimal_Threshold"]
-        .values[0]
-    )
-
-
-    prob=model.predict_proba(
-        X_extreme
-    )[:,1]
-
-
-    pred=(prob>=threshold).astype(int)
-
-
-
-    detected=pred.sum()
-
-    missed=len(pred)-detected
-
-
-
-    detection_rate=(
-        detected /
-        len(pred)
-    )
-
-
-
-    results.append({
-
-        "Model":name,
-
-        "Extreme_Flood_Count":
-        len(pred),
-
-        "Detected_Extreme_Floods":
-        detected,
-
-        "Missed_Extreme_Floods":
-        missed,
-
-        "Detection_Rate":
-        detection_rate,
-
-        "Threshold":
-        threshold
-
-    })
-
-
-
-# ----------------------------------------------------------------------
-# Save results
-# ----------------------------------------------------------------------
-
-results_df=pd.DataFrame(results)
-
-
-
-results_df.to_csv(
-    f"{output_path}/Corrected_Extreme_Flood_Detection.csv",
-    index=False
-)
-
-
-
-print("="*70)
+results_df = pd.DataFrame(rows)
+results_df.to_csv(f"{output_path}/Corrected_Extreme_Flood_Detection.csv", index=False)
+print("=" * 70)
 print("CORRECTED EXTREME FLOOD RESULTS")
-print("="*70)
+print("=" * 70)
+print(results_df.round(4).to_string(index=False))
 
-print(results_df)
+# reference values from the independent re-analysis (should be identical on this dataset)
+ref = {("Optimized_XGBoost", "per-catchment Q90 (primary)"): (172, 184),
+       ("Optimized_CatBoost", "per-catchment Q90 (primary)"): (162, 184),
+       ("Optimized_XGBoost", "pooled Q90 (first submission)"): (146, 164),
+       ("Optimized_CatBoost", "pooled Q90 (first submission)"): (139, 164)}
+for (m, d), (k, n) in ref.items():
+    r = results_df[(results_df.Model == m) & (results_df.Definition == d)].iloc[0]
+    print(f"[check] {m:20s} {d:32s} got {int(r.Detected)}/{int(r.Total)}  expected {k}/{n}  ",
+          "OK" if (int(r.Detected), int(r.Total)) == (k, n) else "DIFFERENT - investigate")
 
-
-
-# ----------------------------------------------------------------------
-# Plot
-# ----------------------------------------------------------------------
-
-plt.figure(
-    figsize=(7,5)
-)
-
-
-plt.bar(
-    results_df["Model"],
-    results_df["Detection_Rate"]
-)
-
-
-plt.ylabel(
-    "Extreme Flood Detection Rate"
-)
-
-
-plt.title(
-    "Detection Capability for Extreme Flood Events"
-)
-
-
-plt.xticks(
-    rotation=20
-)
-
-
-plt.ylim(
-    0,
-    1
-)
-
-
+# ---------------------------------------------------------------- plot
+prim = results_df[(results_df.Unit == "extreme day") & (results_df.Definition == "per-catchment Q90 (primary)")]
+plt.figure(figsize=(7, 5))
+plt.bar(prim["Model"], prim["Detection_Rate"],
+        yerr=[prim["Detection_Rate"] - prim["CI95_low"], prim["CI95_high"] - prim["Detection_Rate"]], capsize=6)
+plt.ylabel("Extreme flood-day detection rate (95% Wilson CI)")
+plt.title("Detection capability for extreme flood days\n(per-catchment Q90; validation-derived thresholds)")
+plt.xticks(rotation=20)
+plt.ylim(0, 1)
 plt.tight_layout()
-
-
-plt.savefig(
-    f"{output_path}/Corrected_Extreme_Flood_Detection.png",
-    dpi=300
-)
-
-
+plt.savefig(f"{output_path}/Corrected_Extreme_Flood_Detection.png", dpi=300)
 plt.close()
 
-
-
-print("="*70)
-print("FILES SAVED")
-print("="*70)
-
-print(
-    os.listdir(output_path)
-)
-
-
-print("="*70)
-print("CELL 31A COMPLETED SUCCESSFULLY")
-print("="*70)
+print("=" * 70)
+print("FILES SAVED:", os.listdir(output_path))
+print("CELL 31A (v2) COMPLETED SUCCESSFULLY")
+print("=" * 70)
