@@ -541,27 +541,13 @@ print(transfer.shape)
 # ============================================================
 
 static_features = [
-
-    "clay_frac",
-    "area_gages2",
-    "high_prec_freq",
-    "frac_snow",
-    "gvf_diff",
-    "gvf_max",
-    "elev_mean",
-    "p_mean",
-    "soil_porosity",
-    "soil_depth_pelletier",
-    "soil_conductivity",
-    "geol_permeability",
-    "aridity",
-    "slope_mean",
-    "frac_forest",
-    "carbonate_rocks_frac",
-    "sand_frac",
-    "lai_max",
-    "lai_diff"
-
+    "p_mean", "pet_mean", "frac_snow", "aridity",
+    "high_prec_freq", "high_prec_dur",
+    "elev_mean", "slope_mean", "area_gages2",
+    "soil_depth_pelletier", "soil_porosity", "soil_conductivity",
+    "sand_frac", "clay_frac", "frac_forest",
+    "lai_max", "lai_diff", "gvf_max", "gvf_diff",
+    "carbonate_rocks_frac", "geol_permeability",
 ]
 
 
@@ -905,27 +891,13 @@ transfer=pd.read_csv(
 # ----------------------------------------------------------
 
 static_features = [
-
-"clay_frac",
-"area_gages2",
-"high_prec_freq",
-"frac_snow",
-"gvf_diff",
-"gvf_max",
-"elev_mean",
-"p_mean",
-"soil_porosity",
-"soil_depth_pelletier",
-"soil_conductivity",
-"geol_permeability",
-"aridity",
-"slope_mean",
-"frac_forest",
-"carbonate_rocks_frac",
-"sand_frac",
-"lai_max",
-"lai_diff"
-
+    "p_mean", "pet_mean", "frac_snow", "aridity",
+    "high_prec_freq", "high_prec_dur",
+    "elev_mean", "slope_mean", "area_gages2",
+    "soil_depth_pelletier", "soil_porosity", "soil_conductivity",
+    "sand_frac", "clay_frac", "frac_forest",
+    "lai_max", "lai_diff", "gvf_max", "gvf_diff",
+    "carbonate_rocks_frac", "geol_permeability",
 ]
 
 
