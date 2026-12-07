@@ -1,0 +1,8 @@
+cluster,wanted,got,candidates_rejected_by_100km,closest_to_centroid_accepted,replay_matches_saved_selection
+0,6,6,0,True,True
+1,4,4,2,True,True
+2,4,4,2,True,True
+3,5,5,2,True,True
+4,4,4,2,True,True
+5,4,4,7,True,True
+6,13,13,20,True,True

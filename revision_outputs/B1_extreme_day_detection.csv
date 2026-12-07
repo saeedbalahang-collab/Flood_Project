@@ -1,0 +1,9 @@
+definition,model,threshold,detected,extreme_days,rate,CI95_lo,CI95_hi
+pooled Q90 of flood-day discharge (as in submitted paper),XGBoost,validation-F1 (0.22),146,164,0.8902439024390244,0.8331863655111225,0.9294380829007958
+pooled Q90 of flood-day discharge (as in submitted paper),XGBoost,0.50 (0.5),127,164,0.774390243902439,0.7045640999267878,0.8316562153628423
+pooled Q90 of flood-day discharge (as in submitted paper),CatBoost,validation-F1 (0.29),139,164,0.8475609756097561,0.7846483508683141,0.8945640484985505
+pooled Q90 of flood-day discharge (as in submitted paper),CatBoost,0.50 (0.5),129,164,0.7865853658536586,0.7176955268222391,0.8423568024802632
+per-basin Q90 of flood-day discharge (new definition),XGBoost,validation-F1 (0.22),172,184,0.9347826086956522,0.8894794274327764,0.9623027134901707
+per-basin Q90 of flood-day discharge (new definition),XGBoost,0.50 (0.5),149,184,0.8097826086956522,0.7469652823592847,0.859929493048315
+per-basin Q90 of flood-day discharge (new definition),CatBoost,validation-F1 (0.29),162,184,0.8804347826086957,0.825608483146591,0.9197008901609877
+per-basin Q90 of flood-day discharge (new definition),CatBoost,0.50 (0.5),151,184,0.8206521739130435,0.7588411057116506,0.8693482232190226

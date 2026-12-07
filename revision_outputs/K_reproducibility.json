@@ -1,0 +1,28 @@
+{
+  "python": "3.13.16",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "scipy": "1.16.3",
+  "sklearn": "1.6.1",
+  "xgboost": "3.4.1",
+  "catboost": "1.2.10",
+  "optuna": "5.1.0",
+  "shap": "0.54.1",
+  "geopy": "2.4.1",
+  "seeds": {
+    "global_numpy": 42,
+    "bootstrap": 42,
+    "kmeans": "random_state=42 (catchment.py)",
+    "optuna_sampler": "default TPE sampler, unseeded (script 02)",
+    "models": "random_state/random_seed=42"
+  },
+  "optimized_XGBoost_class_weight": {
+    "scale_pos_weight": null
+  },
+  "optimized_CatBoost_class_weight": {
+    "auto_class_weights": null,
+    "class_weights": null,
+    "scale_pos_weight": null
+  },
+  "note_class_weights": "None = no class weighting: in 02_model_training.py the Optuna-optimised models are refitted without scale_pos_weight / auto_class_weights (only the baselines use them)."
+}
