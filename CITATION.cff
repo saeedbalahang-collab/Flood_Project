@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Flood_Project: Machine-Learning Framework for Flood Prediction"
+type: software
+version: "1.0.0"
+authors:
+  - family-names: "Balahang"
+    given-names: "Saeed"
+  - family-names: "Ahmadi"
+    given-names: "Seyed Mehran"
+  - family-names: "Abolfathi"
+    given-names: "Soroush"
+abstract: >-
+  This software accompanies the study "Aggregate Accuracy Conceals Event-Level
+  Failure in the Spatial Transfer of Machine-Learning Flood Classifiers:
+  Evidence from CAMELS-US Catchments". It provides an interpretable
+  machine-learning framework for classifying high-flow days using
+  catchment-specific training-period Q95 thresholds, benchmarking and
+  optimizing tree-based models, and assessing spatial transferability across
+  CAMELS-US catchments. The associated analyses examine class imbalance,
+  event-level detection, model calibration, and model interpretability.
+keywords:
+  - flood prediction
+  - spatial transferability
+  - class imbalance
+  - precision-recall AUC
+  - explainable artificial intelligence
+  - CAMELS-US
+  - XGBoost
+  - CatBoost
+repository-code: "https://github.com/saeedbalahang-collab/Flood_Project"
