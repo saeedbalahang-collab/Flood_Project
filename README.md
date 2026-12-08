@@ -56,6 +56,8 @@ or, if you'd rather not pull down the large data/model files at clone time, just
 %run 05_spatial_transfer_evaluation.py
 %run 06_shap_interpretability.py
 %run 07_probability_failure_analysis.py
+%run 08_revision_analyses.py   # needs the outputs of 01, 03, 04 and catchment.py (/content/Results); writes ./revision_outputs
+%run 09_make_figures.py        # redraws Figures 4, 5 and 9 from those CSV files
 ```
 
 `%run` executes inside the notebook's own kernel, so `display()` calls render properly as tables; `!python file.py` spawns a separate process and you'd only see the `print()` output.
