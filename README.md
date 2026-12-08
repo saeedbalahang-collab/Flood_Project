@@ -35,7 +35,7 @@ Each script downloads whatever raw data, scaler, or trained model it needs direc
 **Step 1 — get the pipeline scripts into Colab.** Either clone the whole repository:
 
 ```python
-!git clone https://github.com/saeedbalahang-collab/Flood_Project.git
+!git clone -b revision --single-branch https://github.com/saeedbalahang-collab/Flood_Project.git
 %cd Flood_Project
 ```
 
